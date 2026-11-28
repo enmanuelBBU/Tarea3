@@ -1,0 +1,59 @@
+{
+  "asset": "SM_Apple",
+  "material": "M_SM_Apple",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Apple_BaseColor.png",
+    "MaskMap": "SM_Apple_MaskMap.png",
+    "Emission": "SM_Apple_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 2,
+      "name": "leaf_light",
+      "baseColor": "#74b04c",
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "roughness": 0.85,
+      "emission": 0.0,
+      "uv_center": [
+        0.3125,
+        0.875
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 6,
+      "name": "wood_dark",
+      "baseColor": "#5e3f24",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.8125,
+        0.875
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 10,
+      "name": "apple",
+      "baseColor": "#d23a2f",
+      "metallic": 0.0,
+      "smoothness": 0.55,
+      "roughness": 0.45,
+      "emission": 0.0,
+      "uv_center": [
+        0.3125,
+        0.625
+      ],
+      "faces": 45
+    }
+  ]
+}

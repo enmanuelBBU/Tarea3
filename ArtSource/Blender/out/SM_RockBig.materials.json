@@ -1,0 +1,45 @@
+{
+  "asset": "SM_RockBig",
+  "material": "M_SM_RockBig",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_RockBig_BaseColor.png",
+    "MaskMap": "SM_RockBig_MaskMap.png",
+    "Emission": "SM_RockBig_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 7,
+      "name": "stone",
+      "baseColor": "#a3a39a",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.9375,
+        0.875
+      ],
+      "faces": 15
+    },
+    {
+      "cell": 8,
+      "name": "stone_dark",
+      "baseColor": "#6c6c66",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.0625,
+        0.625
+      ],
+      "faces": 3
+    }
+  ]
+}

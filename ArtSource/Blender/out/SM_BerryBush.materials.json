@@ -1,0 +1,45 @@
+{
+  "asset": "SM_BerryBush",
+  "material": "M_SM_BerryBush",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_BerryBush_BaseColor.png",
+    "MaskMap": "SM_BerryBush_MaskMap.png",
+    "Emission": "SM_BerryBush_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 1,
+      "name": "leaf",
+      "baseColor": "#3f7d3a",
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "roughness": 0.85,
+      "emission": 0.0,
+      "uv_center": [
+        0.1875,
+        0.875
+      ],
+      "faces": 84
+    },
+    {
+      "cell": 9,
+      "name": "berry",
+      "baseColor": "#7b2fbe",
+      "metallic": 0.0,
+      "smoothness": 0.6,
+      "roughness": 0.4,
+      "emission": 0.0,
+      "uv_center": [
+        0.1875,
+        0.625
+      ],
+      "faces": 42
+    }
+  ]
+}

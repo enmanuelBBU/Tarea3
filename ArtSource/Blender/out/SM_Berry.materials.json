@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Berry",
+  "material": "M_SM_Berry",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Berry_BaseColor.png",
+    "MaskMap": "SM_Berry_MaskMap.png",
+    "Emission": "SM_Berry_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 9,
+      "name": "berry",
+      "baseColor": "#7b2fbe",
+      "metallic": 0.0,
+      "smoothness": 0.6,
+      "roughness": 0.4,
+      "emission": 0.0,
+      "uv_center": [
+        0.1875,
+        0.625
+      ],
+      "faces": 32
+    },
+    {
+      "cell": 12,
+      "name": "stem",
+      "baseColor": "#4f6b2a",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.625
+      ],
+      "faces": 6
+    }
+  ]
+}

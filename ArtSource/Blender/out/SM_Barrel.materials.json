@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Barrel",
+  "material": "M_SM_Barrel",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Barrel_BaseColor.png",
+    "MaskMap": "SM_Barrel_MaskMap.png",
+    "Emission": "SM_Barrel_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 5,
+      "name": "wood",
+      "baseColor": "#a06e3e",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.875
+      ],
+      "faces": 40
+    },
+    {
+      "cell": 29,
+      "name": "metal",
+      "baseColor": "#8d949c",
+      "metallic": 1.0,
+      "smoothness": 0.65,
+      "roughness": 0.35,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.125
+      ],
+      "faces": 24
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Crate",
+  "material": "M_SM_Crate",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Crate_BaseColor.png",
+    "MaskMap": "SM_Crate_MaskMap.png",
+    "Emission": "SM_Crate_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 5,
+      "name": "wood",
+      "baseColor": "#a06e3e",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.875
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 6,
+      "name": "wood_dark",
+      "baseColor": "#5e3f24",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.8125,
+        0.875
+      ],
+      "faces": 24
+    }
+  ]
+}

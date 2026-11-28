@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Crystal",
+  "material": "M_SM_Crystal",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Crystal_BaseColor.png",
+    "MaskMap": "SM_Crystal_MaskMap.png",
+    "Emission": "SM_Crystal_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 8,
+      "name": "stone_dark",
+      "baseColor": "#6c6c66",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.0625,
+        0.625
+      ],
+      "faces": 8
+    },
+    {
+      "cell": 26,
+      "name": "crystal",
+      "baseColor": "#7fd6e8",
+      "metallic": 0.0,
+      "smoothness": 0.85,
+      "roughness": 0.15,
+      "emission": 1.2,
+      "uv_center": [
+        0.3125,
+        0.125
+      ],
+      "faces": 52
+    }
+  ]
+}

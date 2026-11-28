@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b12a20921e34a8342b18b159306e0322, type: 3}
+  m_Name: CatalogoMejoras
+  m_EditorClassIdentifier: Assembly-CSharp::BocaDelValle.UpgradeCatalog
+  upgrades:
+  - {fileID: 11400000, guid: 2cf3357964c90b442b7a4ae54a781dfd, type: 2}
+  - {fileID: 11400000, guid: 2e1912ec8887f8242be27ed4c3298066, type: 2}
+  - {fileID: 11400000, guid: f52782e0042f7804cb08f2bebfe96f74, type: 2}
+  - {fileID: 11400000, guid: 3e0ed65995d0f054c9449d6d9182da14, type: 2}
+  - {fileID: 11400000, guid: 7438d834e0e539247bc19d549b72d5b2, type: 2}
+  - {fileID: 11400000, guid: bd773a68d7b8e804aafba92ec0963f60, type: 2}
+  - {fileID: 11400000, guid: 0d8e1f94ad1febc46b7c7d770368edf5, type: 2}
+  - {fileID: 11400000, guid: 0f4d11ab3b2027f4eb20add4359bd64a, type: 2}
+  - {fileID: 11400000, guid: f624c88494392fd4ead28357eb2f3ac5, type: 2}
+  - {fileID: 11400000, guid: c57ca1833cefa6248875aeab276c93e7, type: 2}
+  - {fileID: 11400000, guid: ab13c44cd2642ab44b5bcd4e602fcd71, type: 2}

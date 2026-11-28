@@ -1,0 +1,59 @@
+{
+  "asset": "SM_LampPost",
+  "material": "M_SM_LampPost",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_LampPost_BaseColor.png",
+    "MaskMap": "SM_LampPost_MaskMap.png",
+    "Emission": "SM_LampPost_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 6,
+      "name": "wood_dark",
+      "baseColor": "#5e3f24",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.8125,
+        0.875
+      ],
+      "faces": 14
+    },
+    {
+      "cell": 29,
+      "name": "metal",
+      "baseColor": "#8d949c",
+      "metallic": 1.0,
+      "smoothness": 0.65,
+      "roughness": 0.35,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.125
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 31,
+      "name": "glow",
+      "baseColor": "#ffd27a",
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "roughness": 0.5,
+      "emission": 2.0,
+      "uv_center": [
+        0.9375,
+        0.125
+      ],
+      "faces": 6
+    }
+  ]
+}

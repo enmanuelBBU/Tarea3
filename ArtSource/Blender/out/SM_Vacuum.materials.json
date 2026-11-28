@@ -1,0 +1,73 @@
+{
+  "asset": "SM_Vacuum",
+  "material": "M_SM_Vacuum",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Vacuum_BaseColor.png",
+    "MaskMap": "SM_Vacuum_MaskMap.png",
+    "Emission": "SM_Vacuum_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 19,
+      "name": "black",
+      "baseColor": "#1c1a1a",
+      "metallic": 0.0,
+      "smoothness": 0.4,
+      "roughness": 0.6,
+      "emission": 0.0,
+      "uv_center": [
+        0.4375,
+        0.375
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 29,
+      "name": "metal",
+      "baseColor": "#8d949c",
+      "metallic": 1.0,
+      "smoothness": 0.65,
+      "roughness": 0.35,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.125
+      ],
+      "faces": 20
+    },
+    {
+      "cell": 30,
+      "name": "teal",
+      "baseColor": "#2f9e8f",
+      "metallic": 0.0,
+      "smoothness": 0.6,
+      "roughness": 0.4,
+      "emission": 0.0,
+      "uv_center": [
+        0.8125,
+        0.125
+      ],
+      "faces": 10
+    },
+    {
+      "cell": 31,
+      "name": "glow",
+      "baseColor": "#ffd27a",
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "roughness": 0.5,
+      "emission": 2.0,
+      "uv_center": [
+        0.9375,
+        0.125
+      ],
+      "faces": 6
+    }
+  ]
+}

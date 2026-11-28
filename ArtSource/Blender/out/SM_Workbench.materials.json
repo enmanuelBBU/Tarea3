@@ -1,0 +1,101 @@
+{
+  "asset": "SM_Workbench",
+  "material": "M_SM_Workbench",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Workbench_BaseColor.png",
+    "MaskMap": "SM_Workbench_MaskMap.png",
+    "Emission": "SM_Workbench_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 5,
+      "name": "wood",
+      "baseColor": "#a06e3e",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.875
+      ],
+      "faces": 12
+    },
+    {
+      "cell": 6,
+      "name": "wood_dark",
+      "baseColor": "#5e3f24",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.8125,
+        0.875
+      ],
+      "faces": 36
+    },
+    {
+      "cell": 13,
+      "name": "gold",
+      "baseColor": "#f5c53a",
+      "metallic": 1.0,
+      "smoothness": 0.75,
+      "roughness": 0.25,
+      "emission": 0.35,
+      "uv_center": [
+        0.6875,
+        0.625
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 18,
+      "name": "white",
+      "baseColor": "#f0ede4",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.3125,
+        0.375
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 28,
+      "name": "cloth",
+      "baseColor": "#d8c9a8",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.125
+      ],
+      "faces": 6
+    },
+    {
+      "cell": 29,
+      "name": "metal",
+      "baseColor": "#8d949c",
+      "metallic": 1.0,
+      "smoothness": 0.65,
+      "roughness": 0.35,
+      "emission": 0.0,
+      "uv_center": [
+        0.6875,
+        0.125
+      ],
+      "faces": 6
+    }
+  ]
+}

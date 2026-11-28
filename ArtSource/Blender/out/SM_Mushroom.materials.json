@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Mushroom",
+  "material": "M_SM_Mushroom",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Mushroom_BaseColor.png",
+    "MaskMap": "SM_Mushroom_MaskMap.png",
+    "Emission": "SM_Mushroom_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 18,
+      "name": "white",
+      "baseColor": "#f0ede4",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.3125,
+        0.375
+      ],
+      "faces": 26
+    },
+    {
+      "cell": 20,
+      "name": "red",
+      "baseColor": "#b8392f",
+      "metallic": 0.0,
+      "smoothness": 0.3,
+      "roughness": 0.7,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.375
+      ],
+      "faces": 32
+    }
+  ]
+}

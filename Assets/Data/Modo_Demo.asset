@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f566b69e4bf4ebe4e8d688ce804b37a3, type: 3}
+  m_Name: Modo_Demo
+  m_EditorClassIdentifier: Assembly-CSharp::BocaDelValle.ModeConfig
+  displayName: Demo
+  description: "3 d\xEDas con cuotas suaves. Cumple las tres y ganas."
+  daysToWin: 3
+  dayDuration: 150
+  quotas: 050000000f00000023000000i
+  quotaGrowth: 1.4
+  startCoins: 0
+  startPoints: 0

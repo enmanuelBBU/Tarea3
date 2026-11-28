@@ -1,0 +1,59 @@
+{
+  "asset": "SM_TreeRound",
+  "material": "M_SM_TreeRound",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_TreeRound_BaseColor.png",
+    "MaskMap": "SM_TreeRound_MaskMap.png",
+    "Emission": "SM_TreeRound_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 1,
+      "name": "leaf",
+      "baseColor": "#3f7d3a",
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "roughness": 0.85,
+      "emission": 0.0,
+      "uv_center": [
+        0.1875,
+        0.875
+      ],
+      "faces": 32
+    },
+    {
+      "cell": 2,
+      "name": "leaf_light",
+      "baseColor": "#74b04c",
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "roughness": 0.85,
+      "emission": 0.0,
+      "uv_center": [
+        0.3125,
+        0.875
+      ],
+      "faces": 21
+    },
+    {
+      "cell": 4,
+      "name": "bark",
+      "baseColor": "#6b4a2f",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.875
+      ],
+      "faces": 8
+    }
+  ]
+}

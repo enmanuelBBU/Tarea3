@@ -1,0 +1,31 @@
+{
+  "asset": "SM_Coin",
+  "material": "M_SM_Coin",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Coin_BaseColor.png",
+    "MaskMap": "SM_Coin_MaskMap.png",
+    "Emission": "SM_Coin_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 13,
+      "name": "gold",
+      "baseColor": "#f5c53a",
+      "metallic": 1.0,
+      "smoothness": 0.75,
+      "roughness": 0.25,
+      "emission": 0.35,
+      "uv_center": [
+        0.6875,
+        0.625
+      ],
+      "faces": 18
+    }
+  ]
+}

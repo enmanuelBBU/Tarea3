@@ -112,3 +112,8 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Boca del Valle
+/[Bb]uilds/
+/Assets/Screenshots/
+/Assets/Screenshots.meta

@@ -1,0 +1,45 @@
+{
+  "asset": "SM_Pumpkin",
+  "material": "M_SM_Pumpkin",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_Pumpkin_BaseColor.png",
+    "MaskMap": "SM_Pumpkin_MaskMap.png",
+    "Emission": "SM_Pumpkin_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 11,
+      "name": "pumpkin",
+      "baseColor": "#e8862a",
+      "metallic": 0.0,
+      "smoothness": 0.4,
+      "roughness": 0.6,
+      "emission": 0.0,
+      "uv_center": [
+        0.4375,
+        0.625
+      ],
+      "faces": 144
+    },
+    {
+      "cell": 12,
+      "name": "stem",
+      "baseColor": "#4f6b2a",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.625
+      ],
+      "faces": 7
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "asset": "SM_TreePine",
+  "material": "M_SM_TreePine",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    128,
+    64
+  ],
+  "textures": {
+    "BaseColor": "SM_TreePine_BaseColor.png",
+    "MaskMap": "SM_TreePine_MaskMap.png",
+    "Emission": "SM_TreePine_Emission.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 3,
+      "name": "pine",
+      "baseColor": "#2c5a3c",
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "roughness": 0.85,
+      "emission": 0.0,
+      "uv_center": [
+        0.4375,
+        0.875
+      ],
+      "faces": 30
+    },
+    {
+      "cell": 4,
+      "name": "bark",
+      "baseColor": "#6b4a2f",
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "roughness": 0.9,
+      "emission": 0.0,
+      "uv_center": [
+        0.5625,
+        0.875
+      ],
+      "faces": 8
+    }
+  ]
+}
