@@ -31,8 +31,8 @@ namespace BocaDelValle
         public Rect footprint = new Rect(-4.3f, -3.5f, 8.6f, 9.3f);
         [Tooltip("Cuerpo de la casa: define la altura del piso")]
         public Rect body = new Rect(-4f, -3f, 8f, 6f);
-        [Tooltip("Área donde el agujero no puede entrar (igual a la del builder)")]
-        public Rect noHoleLocal = new Rect(-7f, -6f, 14f, 14f);
+        [Tooltip("Área donde el centro del agujero no puede entrar (huella real de la casa, permite que pase la mitad del agujero por el borde)")]
+        public Rect noHoleLocal = new Rect(-4f, -3f, 8f, 6f);
 
         [Header("Reglas")]
         public float moveSpeed = 12f;
@@ -246,9 +246,11 @@ namespace BocaDelValle
             var td = terrain.terrainData;
             Vector3 tp = terrain.transform.position;
             float lo = float.MaxValue, hi = float.MinValue;
+            int zone = zones != null ? zones.ZoneAt(ghost) : 0;
             foreach (var p in SamplePoints(footprint, ghost, rot, 1.1f))
             {
                 if (zones != null && !zones.IsUnlocked(zones.ZoneAt(p))) return "Esa zona todavía está cerrada por un muro";
+                if (zones != null && (zones.ZoneAt(p) != zone || zones.WallClearance(p, false) < 1f)) return "La casa no cabe sobre la muralla";
                 if (zones != null && !zones.InsidePlayableArea(p, 0.3f)) return "Muy cerca del borde del valle";
                 if (td.GetSteepness((p.x - tp.x) / td.size.x, (p.z - tp.z) / td.size.z) > maxSlope) return "El terreno es muy empinado";
                 float h = Ground(p);

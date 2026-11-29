@@ -16,5 +16,5 @@ MonoBehaviour:
   title: Aspiradora
   description: "Mant\xE9n Aspirar para atraer cosas. Lanzar las dispara; si lo mantienes, dispara cada vez m\xE1s r\xE1pido."
   currency: 0
-  costs: 50000000i
+  costs: 23000000i
   requires: 

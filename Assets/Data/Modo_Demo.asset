@@ -16,7 +16,7 @@ MonoBehaviour:
   description: "3 d\xEDas con cuotas suaves. Cumple las tres y ganas."
   daysToWin: 3
   dayDuration: 150
-  quotas: 050000000f00000023000000i
+  quotas: 050000000a00000014000000i
   quotaGrowth: 1.4
   startCoins: 0
   startPoints: 0

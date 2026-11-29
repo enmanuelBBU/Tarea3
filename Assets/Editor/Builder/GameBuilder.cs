@@ -26,7 +26,7 @@ namespace BocaDelValle.EditorTools
 
         class Ctx
         {
-            public Material palette, golden, stone, holeBlack, holeEdge, rangeLine, placeLine, fxAlpha, fxAdd, fxAlphaSoft, skyDay, skyNight;
+            public Material palette, golden, stone, gateStone, holeBlack, holeEdge, rangeLine, placeLine, fxAlpha, fxAdd, fxAlphaSoft, skyDay, skyNight;
             public AnimatorController farmer, rabbit, crow;
             public ModeConfig demo, normal;
             public UpgradeCatalog catalog;
@@ -255,6 +255,15 @@ namespace BocaDelValle.EditorTools
             stone.SetFloat("_Smoothness", 0.15f);
             c.stone = SaveAsset(stone, d + "M_StoneBlocks.mat");
 
+            // Piedra de las puertas: más cálida y oscura, para distinguir la parte de la muralla que se derrumba
+            var gateStone = NewLit(new Color(0.78f, 0.6f, 0.45f));
+            gateStone.SetTexture("_BaseMap", GenTextures.Load("StoneBlocks_Albedo"));
+            gateStone.SetTexture("_BumpMap", GenTextures.Load("StoneBlocks_Normal"));
+            gateStone.SetFloat("_BumpScale", 1.2f);
+            gateStone.EnableKeyword("_NORMALMAP");
+            gateStone.SetFloat("_Smoothness", 0.15f);
+            c.gateStone = SaveAsset(gateStone, d + "M_GateStone.mat");
+
             var black = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             black.SetColor("_BaseColor", new Color(0.005f, 0f, 0.012f));
             black.SetFloat("_Cull", 0f);
@@ -283,8 +292,9 @@ namespace BocaDelValle.EditorTools
 
         static AnimationClip Clip(string fbx, string clip)
         {
-            return AssetDatabase.LoadAllAssetsAtPath($"{Models}/{fbx}.fbx").OfType<AnimationClip>()
-                .FirstOrDefault(a => a.name == clip || a.name.EndsWith("|" + clip));
+            var clips = AssetDatabase.LoadAllAssetsAtPath($"{Models}/{fbx}.fbx").OfType<AnimationClip>()
+                .Where(a => !a.name.StartsWith("__preview__")).ToArray();
+            return clips.FirstOrDefault(a => a.name == clip) ?? clips.FirstOrDefault(a => a.name.EndsWith("|" + clip));
         }
 
         static AnimatorState State(AnimatorStateMachine sm, string name, Motion m, Vector3 pos)
@@ -370,7 +380,7 @@ namespace BocaDelValle.EditorTools
             demo.displayName = "Demo";
             demo.description = "3 días con cuotas suaves. Cumple las tres y ganas.";            demo.daysToWin = 3;
             demo.dayDuration = 150f;
-            demo.quotas = new[] { 5, 15, 35 };
+            demo.quotas = new[] { 5, 10, 20 };
             demo.quotaGrowth = 1.4f;
             c.demo = SaveAsset(demo, $"{DataDir}/Modo_Demo.asset");
 
@@ -379,24 +389,24 @@ namespace BocaDelValle.EditorTools
             normal.description = "Infinito: días más largos y cuotas que no paran de crecer. ¿Cuánto aguantas?";
             normal.daysToWin = 0;
             normal.dayDuration = 210f;
-            normal.quotas = new[] { 5, 15, 40, 80, 150 };
-            normal.quotaGrowth = 1.5f; // desde el día 6: x1.5 por día (día 8 ~ 500, día 10 ~ 1100)
+            normal.quotas = new[] { 5, 10, 18, 30, 55, 100, 180, 320 };
+            normal.quotaGrowth = 1.5f; // desde el día 9: x1.5 por día (día 9 = 480, día 10 = 720)
             c.normal = SaveAsset(normal, $"{DataDir}/Modo_Normal.asset");
 
             var C = Currency.Coins; var P = Currency.Points;
             var list = new List<UpgradeDef>
             {
-                Upg(UpgradeId.Speed, "Botas ligeras", "Caminas más rápido.", C, new[] { 15, 30, 55, 100, 180, 320, 560, 950 }),
-                Upg(UpgradeId.DayLength, "Días más largos", "El día dura más: empieza en 1:00 y sube hasta 3:30 en Normal (2:30 en la Demo), en 6 niveles.", C, new[] { 20, 45, 90, 170, 320, 600 }),
-                Upg(UpgradeId.MoreFruit, "Abono", "Los arbustos dan más fruta y más seguido.", C, new[] { 20, 40, 75, 140, 260, 480, 850, 1500 }),
-                Upg(UpgradeId.GoldenChance, "Fruta dorada", "+3% de probabilidad de fruta dorada (vale x5).", C, new[] { 30, 60, 110, 200, 370, 680, 1200, 2100 }),
-                Upg(UpgradeId.Vacuum, "Aspiradora", "Mantén Aspirar para atraer cosas. Lanzar las dispara; si lo mantienes, dispara cada vez más rápido.", C, new[] { 80 }),
-                Upg(UpgradeId.VacuumCapacity, "Depósito más grande", "La aspiradora guarda más objetos (3 > 5 > 8 > 12 > 16 > 20 > 25 > 30 > 40).", C, new[] { 30, 55, 100, 180, 320, 560, 950, 1600 }, UpgradeId.Vacuum),
-                Upg(UpgradeId.HoleRange, "Correa del agujero", "El agujero puede alejarse más de su lugar de origen (8 > 12 > 16 > 21 > 27 > 34 > 42 m > sin límite).", C, new[] { 25, 50, 95, 180, 330, 600, 1100 }),
-                Upg(UpgradeId.FruitType, "Mejores semillas", "Los arbustos dan manzanas (3) y luego calabazas (8) en vez de bayas.", P, new[] { 80, 400 }),
-                Upg(UpgradeId.HoleSize, "Agujero más grande", "El agujero crece y puede tragar objetos más grandes (hasta árboles).", P, new[] { 25, 90, 250, 600, 1200, 2200 }),
-                Upg(UpgradeId.VacuumPower, "Motor de aspiradora", "Aspira objetos más grandes (hasta árboles); después, más alcance y más fuerza.", P, new[] { 50, 150, 380, 800, 1500 }, UpgradeId.Vacuum),
-                Upg(UpgradeId.BreakWall, "Romper muro", "Derrumba el siguiente muro de piedra y abre una zona nueva.", P, new[] { 60, 220, 600 }),
+                Upg(UpgradeId.Speed, "Botas ligeras", "Caminas más rápido.", C, new[] { 4, 10, 25, 60, 130, 280, 540, 950 }),
+                Upg(UpgradeId.DayLength, "Días más largos", "El día dura más: empieza en 1:00 y sube hasta 3:30 en Normal (2:30 en la Demo), en 6 niveles.", C, new[] { 5, 15, 40, 110, 260, 600 }),
+                Upg(UpgradeId.MoreFruit, "Abono", "Los arbustos dan más fruta y más seguido.", C, new[] { 5, 12, 30, 75, 170, 380, 800, 1500 }),
+                Upg(UpgradeId.GoldenChance, "Fruta dorada", "+3% de probabilidad de fruta dorada (vale x5).", C, new[] { 10, 25, 55, 120, 260, 560, 1100, 2100 }),
+                Upg(UpgradeId.Vacuum, "Aspiradora", "Mantén Aspirar para atraer cosas. Lanzar las dispara; si lo mantienes, dispara cada vez más rápido.", C, new[] { 35 }),
+                Upg(UpgradeId.VacuumCapacity, "Depósito más grande", "La aspiradora guarda más objetos (3 > 5 > 8 > 12 > 16 > 20 > 25 > 30 > 40).", C, new[] { 8, 20, 50, 110, 240, 480, 900, 1600 }, UpgradeId.Vacuum),
+                Upg(UpgradeId.HoleRange, "Correa del agujero", "El agujero puede alejarse más de su lugar de origen (8 > 12 > 16 > 21 > 27 > 34 > 42 m > sin límite).", C, new[] { 6, 15, 40, 100, 240, 520, 1100 }),
+                Upg(UpgradeId.FruitType, "Mejores semillas", "Los arbustos dan manzanas (3) y luego calabazas (8) en vez de bayas.", P, new[] { 40, 300 }),
+                Upg(UpgradeId.HoleSize, "Agujero más grande", "El agujero crece y puede tragar objetos más grandes (hasta árboles).", P, new[] { 10, 45, 160, 450, 1100, 2200 }),
+                Upg(UpgradeId.VacuumPower, "Motor de aspiradora", "Aspira objetos más grandes (hasta árboles); después, más alcance y más fuerza.", P, new[] { 20, 80, 260, 700, 1500 }, UpgradeId.Vacuum),
+                Upg(UpgradeId.BreakWall, "Romper muro", "Derrumba el siguiente muro de piedra y abre una zona nueva.", P, new[] { 30, 160, 600 }),
             };
             var cat = ScriptableObject.CreateInstance<UpgradeCatalog>();
             cat.upgrades = list;

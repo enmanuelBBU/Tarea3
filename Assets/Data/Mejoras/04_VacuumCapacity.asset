@@ -16,5 +16,5 @@ MonoBehaviour:
   title: "Dep\xF3sito m\xE1s grande"
   description: "La aspiradora guarda m\xE1s objetos (3 > 5 > 8 > 12 > 16 > 20 > 25 > 30 > 40)."
   currency: 0
-  costs: 1e0000003700000064000000b40000004001000030020000b603000040060000i
+  costs: 0800000014000000320000006e000000f0000000e00100008403000040060000i
   requires: 03000000i

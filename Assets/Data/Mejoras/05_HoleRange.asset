@@ -16,5 +16,5 @@ MonoBehaviour:
   title: Correa del agujero
   description: "El agujero puede alejarse m\xE1s de su lugar de origen (8 > 12 > 16 > 21 > 27 > 34 > 42 m > sin l\xEDmite)."
   currency: 0
-  costs: 19000000320000005f000000b40000004a010000580200004c040000i
+  costs: 060000000f0000002800000064000000f0000000080200004c040000i
   requires: 

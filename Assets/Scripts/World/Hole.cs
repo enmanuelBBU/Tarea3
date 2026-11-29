@@ -34,22 +34,34 @@ namespace BocaDelValle
         public Coin coinPrefab;
 
         [Header("Forma")]
-        public float[] radiusByLevel = { 0f, 1.1f, 1.6f, 2.2f, 3.0f, 4.0f, 4.8f, 5.6f };
-        public float sleepingRadius = 0.35f;
+        public float[] radiusByLevel = { 0f, 0.65f, 1.05f, 1.55f, 2.15f, 2.85f, 3.55f, 4.25f };
+        public float sleepingRadius = 0.30f;
         public float pitDepth = 6f;
         public float rimWidth = 2.5f;
         [Tooltip("Margen extra: un objeto que cabe empieza a caer si su centro está a esta distancia del borde visible")]
-        public float edgeGrace = 0.5f;
+        public float edgeGrace = 0.12f;
         public int segments = 40;
 
         [Header("Movimiento")]
         public float moveSpeed = 3f;
-        public float maxSlope = 24f;
+        public float maxSlope = 32f;
 
         public float Radius => currentRadius;
         public Vector3 Origin => origin;
         public bool IsMoving => target.HasValue;
         public bool Awake01 => awake;
+        /// <summary>Valor total de monedas que el agujero está a punto de escupir (durante el retardo de SpitCoin).</summary>
+        public int PendingCoinValue { get; private set; }
+        /// <summary>True si todavía hay alguna fruta cayendo dentro del pozo del agujero.</summary>
+        public bool HasFallingFruit
+        {
+            get
+            {
+                foreach (var e in falling)
+                    if (e != null && !e.Consumed && e.kind == EdibleKind.Fruit) return true;
+                return false;
+            }
+        }
 
         Rigidbody body;
         TerrainCollider terrainCollider;
@@ -134,12 +146,20 @@ namespace BocaDelValle
             float dist = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(origin.x, origin.z));
             if (dist > GameManager.I.HoleRange) return "El agujero no puede alejarse más. Mejora su alcance";
             if (zones != null && !zones.IsUnlocked(zones.ZoneAt(p))) return "Un muro bloquea el paso del agujero";
-            if (zones != null && zones.IsNoHoleArea(p)) return "El agujero no puede entrar en la casa";
-            if (zones != null && !zones.InsidePlayableArea(p, currentRadius + 1f)) return "El agujero no puede salir del valle";
+            // Muralla: permite meter hasta la mitad del agujero contra la muralla (solo el centro no la cruza fuera de las puertas)
+            if (zones != null && zones.HitsWall(p, 0.05f) && zones.WallClearance(p) < zones.WallClearance(body.position))
+                return zones.InAnyGate(p)
+                    ? "Un muro bloquea el paso del agujero"
+                    : "La muralla no deja pasar al agujero: llévalo por la puerta";
+            // Casa: solo el centro no entra en la huella real de la casa (hasta la mitad del agujero puede meterse bajo el borde)
+            if (zones != null && zones.IsNoHoleArea(p) && !zones.IsNoHoleArea(body.position))
+                return "El agujero no puede entrar en la casa";
+            if (zones != null && !zones.InsidePlayableArea(p, 0.5f)) return "El agujero no puede salir del valle";
             Vector3 tp = terrain.transform.position;
             var td = terrain.terrainData;
             float steep = td.GetSteepness((p.x - tp.x) / td.size.x, (p.z - tp.z) / td.size.z);
-            if (steep > maxSlope) return "El terreno es demasiado empinado para el agujero";
+            float curSteep = td.GetSteepness((body.position.x - tp.x) / td.size.x, (body.position.z - tp.z) / td.size.z);
+            if (steep > maxSlope && steep >= curSteep) return "El terreno es demasiado empinado para el agujero";
             return null;
         }
 
@@ -153,6 +173,7 @@ namespace BocaDelValle
             var avoidGrown = new Rect(avoid.x - r, avoid.y - r, avoid.width + 2f * r, avoid.height + 2f * r);
             if (avoidGrown.Contains(new Vector2(p.x, p.z))) return "El agujero no cabe junto a la casa";
             if (zones != null && !zones.IsUnlocked(zones.ZoneAt(p))) return "El agujero no puede ir a una zona cerrada";
+            if (zones != null && zones.WallClearance(p, false) < r + 0.5f) return "El agujero no cabe junto a la muralla";
             if (zones != null && !zones.InsidePlayableArea(p, r + 1f)) return "El agujero quedaría fuera del valle";
             Vector3 tp = terrain.transform.position;
             var td = terrain.terrainData;
@@ -189,17 +210,29 @@ namespace BocaDelValle
             Vector3 d = target.Value - p;
             d.y = 0f;
             if (d.magnitude < 0.25f) { target = null; return; }
-            Vector3 next = p + d.normalized * Mathf.Min(moveSpeed * Time.fixedDeltaTime, d.magnitude);
+            float step = Mathf.Min(moveSpeed * Time.fixedDeltaTime, d.magnitude);
+            Vector3 dir = d.normalized;
+            Vector3 next = p + dir * step;
             string reason = BlockReason(next);
             if (reason != null)
             {
-                target = null;
-                if (Time.time - lastBlockedMsg > 2f)
+                // Si el paso diagonal choca contra una pared o la casa, intenta deslizarse paralelo por X o Z
+                Vector3 slideX = new Vector3(p.x + Mathf.Sign(d.x) * Mathf.Min(Mathf.Abs(d.x), step), p.y, p.z);
+                Vector3 slideZ = new Vector3(p.x, p.y, p.z + Mathf.Sign(d.z) * Mathf.Min(Mathf.Abs(d.z), step));
+                bool okX = Mathf.Abs(d.x) > 0.1f && BlockReason(slideX) == null;
+                bool okZ = Mathf.Abs(d.z) > 0.1f && BlockReason(slideZ) == null;
+                if (okX && (!okZ || Mathf.Abs(d.x) >= Mathf.Abs(d.z))) next = slideX;
+                else if (okZ) next = slideZ;
+                else
                 {
-                    lastBlockedMsg = Time.time;
-                    GameManager.I.Say(reason);
+                    target = null;
+                    if (Time.time - lastBlockedMsg > 2f)
+                    {
+                        lastBlockedMsg = Time.time;
+                        GameManager.I.Say(reason);
+                    }
+                    return;
                 }
-                return;
             }
             next.y = GroundHeight(next);
             body.MovePosition(next);
@@ -222,8 +255,8 @@ namespace BocaDelValle
         void ScanNearby(Vector3 c0)
         {
             if (Time.time < nextScan) return;
-            nextScan = Time.time + 0.1f;
-            int n = Physics.OverlapSphereNonAlloc(c0, currentRadius + 1.6f, overlapBuffer, ~0, QueryTriggerInteraction.Ignore);
+            nextScan = Time.time + 0.05f;
+            int n = Physics.OverlapSphereNonAlloc(c0, currentRadius + 2.4f, overlapBuffer, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var e = overlapBuffer[i].GetComponentInParent<Edible>();
@@ -231,11 +264,24 @@ namespace BocaDelValle
             }
         }
 
+        /// <summary>Distancia horizontal mínima del segmento [a, b] al punto c0 en XZ.</summary>
+        static float SegmentDistXZ(Vector3 a, Vector3 b, Vector3 c0)
+        {
+            Vector2 p = new Vector2(a.x - c0.x, a.z - c0.z);
+            Vector2 d = new Vector2(b.x - a.x, b.z - a.z);
+            float lenSq = d.sqrMagnitude;
+            float t = lenSq > 1e-6f ? Mathf.Clamp01(-Vector2.Dot(p, d) / lenSq) : 0f;
+            return (p + d * t).magnitude;
+        }
+
         void ProcessEdibles()
         {
             Vector3 c0 = body.position;
             ScanNearby(c0);
             int level = GameManager.I.HoleLevel;
+            float dt = Time.fixedDeltaTime;
+            float captureR = currentRadius + Mathf.Max(edgeGrace, 0.14f);
+            float consumeY = c0.y - Mathf.Min(pitDepth - 0.5f, 2.2f);
             scratch.Clear();
             scratch.AddRange(nearby);
             foreach (var e in scratch)
@@ -251,22 +297,67 @@ namespace BocaDelValle
                     if (falling.Contains(e)) SetFalling(e, false);
                     continue;
                 }
+
                 Vector3 c = e.Body.worldCenterOfMass;
-                float dist = new Vector2(c.x - c0.x, c.z - c0.z).magnitude;
-                bool inside = dist < currentRadius + edgeGrace;
-                bool deep = c.y < c0.y - 0.4f;
-                if (!falling.Contains(e) && dist > currentRadius + 3f) { nearby.Remove(e); continue; }
+                Vector3 v = e.Body.isKinematic ? Vector3.zero : e.Body.linearVelocity;
+                // Usamos la base real del objeto (bounds.min.y) para la altura: los árboles miden ~7 m
+                // y su centro de masa está a >3 m del suelo aunque su tronco esté apoyado en la boca.
+                float bottomY = float.MaxValue;
+                if (e.Colliders != null)
+                {
+                    foreach (var col in e.Colliders)
+                        if (col != null && col.enabled) bottomY = Mathf.Min(bottomY, col.bounds.min.y);
+                }
+                if (bottomY == float.MaxValue) bottomY = e.transform.position.y;
+
+                // Predice el tramo de este paso de física [c -> c + v*dt] para que lanzamientos rápidos
+                // en diagonal no reboten contra el terreno ni atraviesen la boca sin detectarse.
+                Vector3 nextC = c + v * dt;
+                float distNow = new Vector2(c.x - c0.x, c.z - c0.z).magnitude;
+                float segDist = SegmentDistXZ(c, nextC, c0);
+                float minBottomY = Mathf.Min(bottomY, bottomY + v.y * dt);
+
+                bool nearMouthHeight = minBottomY <= c0.y + 0.95f;
+                bool insideNow = distNow < captureR && bottomY <= c0.y + 0.95f;
+                bool entersMouth = segDist < captureR && nearMouthHeight;
+                // Una vez que la base o el centro baja bajo el nivel del suelo queda comprometido a ser tragado
+                // (nunca se vuelve a activar el terreno ni se pierde bajo el mapa).
+                bool committed = bottomY < c0.y - 0.15f || c.y < c0.y - 0.05f;
+
+                if (!falling.Contains(e) && distNow > currentRadius + 3.5f) { nearby.Remove(e); continue; }
 
                 if (falling.Contains(e))
                 {
-                    if (!inside && !deep) SetFalling(e, false);
+                    if (!insideNow && !entersMouth && !committed)
+                    {
+                        SetFalling(e, false);
+                    }
+                    else if (!e.Body.isKinematic)
+                    {
+                        // Frena el impulso horizontal de lanzamientos en diagonal y guía el objeto hacia el pozo
+                        Vector2 toCenter = new Vector2(c0.x - c.x, c0.z - c.z);
+                        float d = toCenter.magnitude;
+                        Vector2 pull = d > 0.02f ? toCenter / d * Mathf.Min(d * 8f, 6f) : Vector2.zero;
+                        v.x = v.x * 0.78f + pull.x * dt * 10f;
+                        v.z = v.z * 0.78f + pull.y * dt * 10f;
+                        if (v.y > -1.5f) v.y -= 9f * dt;
+                        e.Body.linearVelocity = v;
+                    }
                 }
-                else if (awake && inside && e.size <= level)
+                else if (awake && entersMouth && e.size <= level)
                 {
                     SetFalling(e, true);
+                    if (!e.Body.isKinematic)
+                    {
+                        // Amortigua de inmediato la velocidad horizontal al entrar en diagonal para que caiga adentro
+                        v.x *= 0.45f;
+                        v.z *= 0.45f;
+                        v.y = Mathf.Min(v.y, -1.5f);
+                        e.Body.linearVelocity = v;
+                    }
                 }
 
-                if (c.y < c0.y - pitDepth + 0.5f) Consume(e);
+                if (falling.Contains(e) && c.y < consumeY) Consume(e);
             }
         }
 
@@ -322,7 +413,10 @@ namespace BocaDelValle
             }
             AudioManager.Play(Sfx.Gulp, Mathf.Lerp(1.25f, 0.7f, (e.size - 1) / 4f));
             if (e.kind == EdibleKind.Fruit)
+            {
+                PendingCoinValue += v;
                 StartCoroutine(SpitCoin(v, e.Golden));
+            }
             else
                 GameManager.I.AddPoints(v, e.displayName);
             Destroy(e.gameObject);
@@ -331,6 +425,7 @@ namespace BocaDelValle
         IEnumerator SpitCoin(int value, bool golden)
         {
             yield return new WaitForSeconds(0.35f);
+            PendingCoinValue = Mathf.Max(0, PendingCoinValue - value);
             if (coinPrefab == null) { GameManager.I.AddCoins(value); yield break; }
             Vector3 top = body.position + Vector3.up * 0.6f;
             var coin = Instantiate(coinPrefab, top, Quaternion.identity);
@@ -350,6 +445,7 @@ namespace BocaDelValle
 
         void Update()
         {
+            if (GameManager.I == null) return;
             float wanted = awake ? radiusByLevel[Mathf.Clamp(GameManager.I.HoleLevel, 1, radiusByLevel.Length - 1)] : sleepingRadius;
             currentRadius = Mathf.MoveTowards(currentRadius, wanted, Time.deltaTime * 1.2f);
             if (Mathf.Abs(currentRadius - builtRadius) > 0.01f) Rebuild(body.position);
@@ -366,18 +462,19 @@ namespace BocaDelValle
             builtPos = center;
             builtRadius = currentRadius;
             float r = Mathf.Max(0.05f, currentRadius);
+            float edgeW = Mathf.Clamp(r * 0.12f, 0.05f, 0.16f);
             BuildDisk(center, r);
-            BuildRing(edgeMesh, center, r, r + 0.5f, 0.06f, true);
+            BuildRing(edgeMesh, center, r, r + edgeW, 0.06f, true);
             BuildRing(rimMesh, center, r, r + rimWidth, 0.0f, false);
             BuildTube(center, r);
             rimCollider.sharedMesh = null; rimCollider.sharedMesh = rimMesh;
             tubeCollider.sharedMesh = null; tubeCollider.sharedMesh = tubeMesh;
             // Cambiar la malla puede reiniciar los IgnoreCollision: se vuelven a aplicar a lo que va cayendo
             foreach (var e in falling) if (e != null) IgnoreHoleColliders(e, true);
-            blocker.radius = Mathf.Max(0.05f, r - 0.2f);
+            blocker.radius = Mathf.Max(0.15f, r - 0.1f);
             blocker.height = 6f;
             blocker.center = new Vector3(0f, 2.5f, 0f);
-            sensor.radius = r + 1.6f;
+            sensor.radius = r + 2.4f;
             sensor.height = pitDepth * 2f + 12f;
             sensor.center = Vector3.zero;
             if (motesFx != null)

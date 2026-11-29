@@ -18,7 +18,7 @@ namespace BocaDelValle.EditorTools
         const float MaxHeight = 40f;
         const int HeightRes = 513;
         const float EdgeMargin = 11f;        // donde empiezan a subir los cerros del borde
-        const float RidgeClear = 7f;         // media anchura de los cerros entre zonas
+        const float RidgeClear = 7f;         // distancia libre a cada lado del límite entre zonas
         static readonly Vector2 HousePos = new Vector2(19f, 19f);
         static readonly Vector2 HoleStart = new Vector2(30f, 31f);
         // Pasos entre zonas (donde van los muros): sobre el cerro x=Half en z=Quarter y z=Half+Quarter, y sobre el cerro z=Half en x=Half+Quarter
@@ -42,25 +42,17 @@ namespace BocaDelValle.EditorTools
         {
             float h = 3f + 1.4f * Fbm2(x / 50f + 100, z / 50f + 100, 1);
             bool east = x >= Half, north = z >= Half;
-            if (east && north) h += 1.8f * Fbm2(x / 22f, z / 22f, 7);                       // Bosque: lomas suaves
-            if (east && !north) h += 3.2f * Mathf.Pow(1f - Mathf.Abs(Fbm2(x / 30f, z / 30f, 9) * 2 - 1), 2f); // Cantera: irregular
-            if (!east && north) h += 0.5f * Fbm2(x / 15f, z / 15f, 11);                       // Granja: plana
+            // El relieve propio de cada zona se apaga cerca de los límites: las zonas se juntan a la misma altura
+            float zw = SmoothBand(3f, 11f, Mathf.Min(Mathf.Abs(x - Half), Mathf.Abs(z - Half)));
+            if (east && north) h += zw * 1.8f * Fbm2(x / 22f, z / 22f, 7);                       // Bosque: lomas suaves
+            if (east && !north) h += zw * 3.2f * Mathf.Pow(1f - Mathf.Abs(Fbm2(x / 30f, z / 30f, 9) * 2 - 1), 2f); // Cantera: irregular
+            if (!east && north) h += zw * 0.5f * Fbm2(x / 15f, z / 15f, 11);                       // Granja: plana
 
             float flat = Mathf.Max(1f - SmoothBand(7f, 13f, Vector2.Distance(new Vector2(x, z), HousePos)),
                                    1f - SmoothBand(5f, 11f, Vector2.Distance(new Vector2(x, z), HoleStart)));
             h = Mathf.Lerp(h, 3.3f, flat);
 
-            float RidgeProfile(float d) => 1f - SmoothBand(2f, RidgeClear - 0.5f, d);
-            float PassMask(float t, float a, float b, bool hasA, bool hasB)
-            {
-                float m = 1f;
-                if (hasA) m = Mathf.Min(m, SmoothBand(4.5f, 8f, Mathf.Abs(t - a)));
-                if (hasB) m = Mathf.Min(m, SmoothBand(4.5f, 8f, Mathf.Abs(t - b)));
-                return m;
-            }
-            float rx = RidgeProfile(Mathf.Abs(x - Half)) * PassMask(z, Quarter, Half + Quarter, true, true);
-            float rz = RidgeProfile(Mathf.Abs(z - Half)) * PassMask(x, Half + Quarter, 0f, true, false);
-            h += Mathf.Max(rx, rz) * (9f + 3f * Fbm2(x / 12f, z / 12f, 21));
+            // Sin lomas entre zonas: las separa la muralla (BuildBoundaryWalls) con una puerta que se derrumba en cada paso.
 
             float edge = Mathf.Min(Mathf.Min(x, z), Mathf.Min(MapSize - x, MapSize - z));
             h += (1f - SmoothBand(4f, EdgeMargin, edge)) * (13f + 6f * Fbm2(x / 18f, z / 18f, 31));
@@ -215,7 +207,7 @@ namespace BocaDelValle.EditorTools
         {
             int placed = 0;
             for (int tries = 0; placed < count && tries < count * 10; tries++)
-                if (TryPos(c.terrain, ZoneRects[zone], radius, out var p))
+                if (TryPos(c.terrain, AreaFor(zone, radius), radius, out var p))
                 {
                     Place(c, prefab, p - Vector3.up * 0.05f, (float)rnd.NextDouble() * 360f, parent);
                     placed++;
@@ -224,10 +216,20 @@ namespace BocaDelValle.EditorTools
             return placed;
         }
 
+        /// <summary>Los objetos grandes (árboles, rocas, carretas, arbustos) se alejan de las laderas y esquinas de la zona,
+        /// así nunca forman un rincón donde el jugador quede atrapado.</summary>
+        static Rect AreaFor(int zone, float radius)
+        {
+            var r = ZoneRects[zone];
+            if (radius < 1.5f) return r;
+            const float pad = 3f;
+            return new Rect(r.x + pad, r.y + pad, r.width - 2 * pad, r.height - 2 * pad);
+        }
+
         static void Scatter(Ctx c, int zone, string prefab, int count, float radius, Transform parent, float sink = 0.05f)
         {
             for (int i = 0; i < count; i++)
-                if (TryPos(c.terrain, ZoneRects[zone], radius, out var p))
+                if (TryPos(c.terrain, AreaFor(zone, radius), radius, out var p))
                     Place(c, prefab, p - Vector3.up * sink, (float)rnd.NextDouble() * 360f, parent);
         }
 
@@ -243,10 +245,10 @@ namespace BocaDelValle.EditorTools
             {
                 var p = new Vector2(4f + (float)rnd.NextDouble() * (MapSize - 8f), 4f + (float)rnd.NextDouble() * (MapSize - 8f));
                 float edge = Mathf.Min(Mathf.Min(p.x, p.y), Mathf.Min(MapSize - p.x, MapSize - p.y));
-                float ridge = Mathf.Min(Mathf.Abs(p.x - Half), Mathf.Abs(p.y - Half));
-                bool onEdge = edge > 6.5f && edge < EdgeMargin + 1f;
-                bool onRidge = ridge > 2.5f && ridge < RidgeClear + 0.5f && edge > EdgeMargin;
-                if (!onEdge && !onRidge) continue;
+                // Borde: solo detrás del muro invisible (a 7 m), donde el jugador no llega.
+                bool onEdge = edge > 4f && edge < 6.4f;
+                // Lomas entre zonas: solo en la cima (sobre el muro invisible), lejos de las esquinas y del cruce central.
+                if (!onEdge) continue;
                 if (!Free(p, 1.3f)) continue;
                 if (td.GetSteepness(p.x / MapSize, p.y / MapSize) > 52f) continue;
                 occupied.Add((p, 1.3f));
@@ -317,15 +319,19 @@ namespace BocaDelValle.EditorTools
             PlaceFixed(c, "Static_LampPost", HousePos.x - 2.8f, HousePos.y + 5.2f, 180f, world, 0.5f).transform.SetParent(house.transform, true);
             PlaceFixed(c, "Static_LampPost", HousePos.x + 2.8f, HousePos.y + 5.2f, 0f, world, 0.5f).transform.SetParent(house.transform, true);
 
-            // Agujero
+            // Agujero y letrero de controles cercano
             var hole = BuildHole(c, world);
+            BuildControlsSign(c.terrain, c.font, world);
 
             // Muros entre zonas + mapa de zonas
             var zones = new GameObject("Zonas").AddComponent<ZoneMap>();
             zones.mapSize = MapSize;
             zones.border = EdgeMargin - 1f;
             zones.zoneNames = new[] { "la Pradera", "la Cantera", "el Bosque", "la Granja" };
-            zones.noHoleAreas = new[] { HouseRect };
+            zones.noHoleAreas = new[] { new Rect(HousePos.x - 4f, HousePos.y - 3f, 8f, 6f) };
+            zones.gates = Passes;
+            zones.gateHalfWidth = GateHalf;
+            zones.wallHalfThickness = BlockT * 0.5f;
             zones.walls = new[]
             {
                 BuildWall(c, Passes[0], 90f, world),
@@ -334,6 +340,7 @@ namespace BocaDelValle.EditorTools
             };
             hole.zones = zones;
             BuildBorders(world);
+            BuildBoundaryWalls(c, world);
 
             // Objetos por zona
             var z0 = new GameObject("Zona0_Pradera").transform; z0.SetParent(world);
@@ -516,30 +523,271 @@ namespace BocaDelValle.EditorTools
             return hole;
         }
 
+        /// <summary>
+        /// Letrero de madera 3D cerca del agujero inicial con los controles principales del juego.
+        /// Se puede llamar tanto desde BuildScene como de forma independiente sobre la escena abierta.
+        /// </summary>
+        public static GameObject BuildControlsSign(Terrain terrain, Font font, Transform parent)
+        {
+            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            string matDir = Gen + "/Materials/";
+            Directory.CreateDirectory(matDir);
+
+            var woodDark = NewLit(new Color(0.28f, 0.17f, 0.09f));
+            woodDark.SetFloat("_Smoothness", 0.12f);
+            woodDark = SaveAsset(woodDark, matDir + "M_SignWoodDark.mat");
+
+            var woodBoard = NewLit(new Color(0.14f, 0.11f, 0.09f));
+            woodBoard.SetFloat("_Smoothness", 0.08f);
+            woodBoard = SaveAsset(woodBoard, matDir + "M_SignWoodBoard.mat");
+
+            // Ubicado junto al camino entre la casa (19,19) y el agujero (30,31), mirando hacia quien llega desde la casa
+            Vector2 pos2 = new Vector2(26.8f, 29.2f);
+            float y = Ground(terrain, pos2.x, pos2.y);
+            occupied.Add((pos2, 1.8f));
+
+            var root = new GameObject("LetreroControles");
+            root.transform.SetParent(parent);
+            // +Z del Canvas apunta en la dirección en que mira el lector (desde la casa hacia el letrero)
+            Vector3 viewDir = new Vector3(pos2.x - 20.5f, 0f, pos2.y - 24.5f).normalized;
+            root.transform.SetPositionAndRotation(new Vector3(pos2.x, y, pos2.y), Quaternion.LookRotation(viewDir, Vector3.up));
+            // Comestible por el agujero (nivel 3+) y la aspiradora (potencia 3+): nace quieto hasta que lo tragan o aspiran
+            var rb = root.AddComponent<Rigidbody>();
+            rb.mass = 20f;
+            rb.angularDamping = 0.3f;
+            var edible = root.AddComponent<Edible>();
+            edible.displayName = "Letrero de controles";
+            edible.kind = EdibleKind.Object;
+            edible.size = 3;
+            edible.value = 10;
+            edible.startKinematic = true;
+
+            void Part(string n, Vector3 localPos, Vector3 scale, Material mat, Vector3 euler = default)
+            {
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name = n;
+                p.transform.SetParent(root.transform, false);
+                p.transform.localPosition = localPos;
+                p.transform.localRotation = Quaternion.Euler(euler);
+                p.transform.localScale = scale;
+                p.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            // Dos postes de madera clavados en el suelo (detrás del frente del tablero)
+            Part("PosteIzq", new Vector3(-1.05f, 1.25f, 0.05f), new Vector3(0.15f, 2.8f, 0.15f), woodDark);
+            Part("PosteDer", new Vector3(1.05f, 1.25f, 0.05f), new Vector3(0.15f, 2.8f, 0.15f), woodDark);
+            // Marco, tablero oscuro y pequeño tejadillo superior
+            Part("Marco", new Vector3(0f, 1.85f, 0f), new Vector3(2.55f, 1.62f, 0.10f), woodDark);
+            Part("Tablero", new Vector3(0f, 1.85f, -0.025f), new Vector3(2.38f, 1.46f, 0.08f), woodBoard);
+            Part("Techo", new Vector3(0f, 2.74f, -0.04f), new Vector3(2.72f, 0.10f, 0.42f), woodDark, new Vector3(16f, 0f, 0f));
+
+            // Canvas en espacio de mundo pegado a la cara frontal del tablero (-Z local)
+            var canvasGo = new GameObject("TextoLetrero", typeof(RectTransform)) { layer = 5 };
+            var cRt = (RectTransform)canvasGo.transform;
+            cRt.SetParent(root.transform, false);
+            cRt.localPosition = new Vector3(0f, 1.85f, -0.078f);
+            cRt.localRotation = Quaternion.identity;
+            cRt.sizeDelta = new Vector2(940f, 580f);
+            cRt.localScale = Vector3.one * 0.00235f;
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+
+            UnityEngine.UI.Text SignTxt(string n, string content, int size, Color col, TextAnchor align, Vector2 pos, Vector2 sz, bool bold)
+            {
+                var go = new GameObject(n, typeof(RectTransform)) { layer = 5 };
+                var rt = (RectTransform)go.transform;
+                rt.SetParent(cRt, false);
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = pos;
+                rt.sizeDelta = sz;
+                var t = go.AddComponent<UnityEngine.UI.Text>();
+                t.font = font;
+                t.text = content;
+                t.fontSize = size;
+                t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+                t.color = col;
+                t.alignment = align;
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.supportRichText = true;
+                return t;
+            }
+
+            SignTxt("Titulo", "CONTROLES", 56, new Color(1f, 0.84f, 0.32f), TextAnchor.MiddleCenter, new Vector2(0f, 225f), new Vector2(900f, 70f), true);
+            SignTxt("Lista",
+                "<color=#ffd652><b>WASD / Stick izq.</b></color>  —  Moverse\n" +
+                "<color=#ffd652><b>Mouse / Stick der.</b></color>  —  Cámara\n" +
+                "<color=#ffd652><b>Espacio / A</b></color>  —  Saltar\n" +
+                "<color=#ffd652><b>E / X</b></color>  —  Agarrar · Cama · Mesa\n" +
+                "<color=#ffd652><b>Clic izq. / RB</b></color>  —  Lanzar / Disparar\n" +
+                "<color=#ffd652><b>Clic der. / RT</b></color>  —  Aspirar\n" +
+                "<color=#ffd652><b>Q / Y</b></color>  —  Llamar al agujero\n" +
+                "<color=#ffd652><b>Esc / Start</b></color>  —  Pausa y Controles",
+                35, new Color(0.96f, 0.93f, 0.85f), TextAnchor.UpperLeft, new Vector2(12f, -32f), new Vector2(820f, 440f), false);
+
+            return root;
+        }
+
+        // ------------------------------------------------------------------ muralla entre zonas
+
+        const float BlockL = 1.3f, BlockH = 0.8f, BlockT = 0.9f; // bloque de piedra (igual que el prefab WallBlock)
+        const int WallRows = 10;                                  // 8 m de muralla + almenas
+        const int GateCols = 7;
+        const float GateHalf = GateCols * BlockL * 0.5f;          // media anchura de la puerta (4,55 m)
+        const float WallEnd = 7f;                                 // la muralla llega hasta el límite invisible del borde
+
+        static Vector3 OnLine(bool alongZ, float line, float t) => alongZ ? new Vector3(line, 0f, t) : new Vector3(t, 0f, line);
+
+        /// <summary>Base de un bloque: el suelo más bajo cerca de él (así nunca queda flotando en las laderas).</summary>
+        static float WallBase(Ctx c, bool alongZ, float line, float t0, float t1)
+        {
+            float lo = float.MaxValue;
+            for (float t = t0 - BlockL; t <= t1 + BlockL + 0.01f; t += 0.5f)
+            {
+                var q = OnLine(alongZ, line, t);
+                lo = Mathf.Min(lo, Ground(c.terrain, q.x, q.z));
+            }
+            return lo - 0.2f;
+        }
+
+        /// <summary>Bloques de una hilada entre a y b; las hiladas impares empiezan con medio bloque (aparejo trabado).</summary>
+        static IEnumerable<(float t0, float t1)> RowBlocks(float a, float b, bool odd)
+        {
+            float t = a;
+            bool first = true;
+            while (t < b - 0.02f)
+            {
+                float len = odd && first ? BlockL * 0.5f : BlockL;
+                first = false;
+                float t1 = Mathf.Min(t + len, b);
+                yield return (t, t1);
+                t = t1;
+            }
+        }
+
+        /// <summary>
+        /// Puerta de la muralla: la única parte que se derrumba. Mismos bloques y altura que la muralla,
+        /// pero cada uno es un objeto físico (al romperla salen volando y se pueden comer).
+        /// </summary>
         static BreakableWall BuildWall(Ctx c, Vector2 at, float yaw, Transform parent)
         {
-            var go = new GameObject($"Muro_{at.x:0}_{at.y:0}");
+            bool alongZ = Mathf.Abs(at.x - Half) < 0.1f;
+            float line = alongZ ? at.x : at.y, center = alongZ ? at.y : at.x;
+            float baseY = WallBase(c, alongZ, line, center - GateHalf, center + GateHalf);
+            var go = new GameObject($"Puerta_{at.x:0}_{at.y:0}");
             go.transform.SetParent(parent);
-            float baseY = Ground(c.terrain, at.x, at.y) - 0.25f;
             go.transform.SetPositionAndRotation(new Vector3(at.x, baseY, at.y), Quaternion.Euler(0, yaw, 0));
             var wall = go.AddComponent<BreakableWall>();
             var pieces = new List<Edible>();
-            const int cols = 13, rows = 5;
-            for (int r = 0; r < rows; r++)
-                for (int col = 0; col < cols; col++)
-                {
-                    var b = (GameObject)PrefabUtility.InstantiatePrefab(c.prefabs["WallBlock"], go.transform);
-                    float x = -cols * 0.65f + (col + 0.5f) * 1.3f + (r % 2 == 1 ? 0.65f : 0f) - 0.3f;
-                    b.transform.localPosition = new Vector3(x, 0.4f + r * 0.8f, 0f);
-                    b.transform.localRotation = Quaternion.identity;
-                    pieces.Add(b.GetComponent<Edible>());
-                }
+            void Piece(float x0, float x1, int row)
+            {
+                var b = (GameObject)PrefabUtility.InstantiatePrefab(c.prefabs["WallBlock"], go.transform);
+                b.transform.localPosition = new Vector3((x0 + x1) * 0.5f, BlockH * 0.5f + row * BlockH, 0f);
+                b.transform.localRotation = Quaternion.identity;
+                b.transform.localScale = new Vector3(x1 - x0 - 0.02f, BlockH, BlockT);
+                b.GetComponent<Renderer>().sharedMaterial = c.gateStone;
+                pieces.Add(b.GetComponent<Edible>());
+            }
+            for (int r = 0; r < WallRows; r++)
+                foreach (var (x0, x1) in RowBlocks(-GateHalf, GateHalf, r % 2 == 1))
+                    Piece(x0, x1, r);
+            // Almenas sobre la puerta, al mismo ritmo que el resto de la muralla
+            int k = 0;
+            foreach (var (x0, x1) in RowBlocks(-GateHalf, GateHalf, false))
+                if (k++ % 2 == 0) Piece(x0, x1, WallRows);
             wall.pieces = pieces.ToArray();
+
+            // Torres a cada lado de la puerta (no se derrumban): marcan dónde está la entrada
+            var towers = new GameObject("Torres").transform;
+            towers.SetParent(parent);
+            const float towerW = 1.6f, towerD = 1.9f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float tx = side * (GateHalf + towerW * 0.5f);
+                Vector3 local = new Vector3(tx, 0f, 0f);
+                Vector3 world = go.transform.TransformPoint(local);
+                float tBase = Ground(c.terrain, world.x, world.z) - 0.2f;
+                for (int r = 0; r < WallRows + 3; r++)
+                {
+                    bool cap = r == WallRows + 2;
+                    var blk = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    blk.name = "BloqueTorre";
+                    blk.layer = Layers.Structure;
+                    blk.transform.SetParent(towers);
+                    float w = cap ? towerW + 0.3f : towerW, dpt = cap ? towerD + 0.3f : towerD;
+                    blk.transform.SetPositionAndRotation(
+                        new Vector3(world.x, tBase + BlockH * 0.5f + r * BlockH, world.z), go.transform.rotation);
+                    blk.transform.localScale = new Vector3(w, BlockH, dpt);
+                    blk.GetComponent<Renderer>().sharedMaterial = c.stone;
+                    GameObjectUtility.SetStaticEditorFlags(blk, StaticEditorFlags.BatchingStatic);
+                }
+            }
+
             var dust = (GameObject)PrefabUtility.InstantiatePrefab(c.fxDust, go.transform);
-            dust.transform.localPosition = Vector3.zero;
+            dust.transform.localPosition = Vector3.up * 2f;
             dust.transform.localRotation = Quaternion.identity;
             wall.dustFx = dust.GetComponent<ParticleSystem>();
             return wall;
+        }
+
+        /// <summary>
+        /// Muralla alta de piedra sobre los límites entre zonas, con un hueco en cada paso donde va la puerta (BuildWall).
+        /// Cada tramo es una sola malla combinada (con su MeshCollider) para no llenar la escena de objetos.
+        /// </summary>
+        static void BuildBoundaryWalls(Ctx c, Transform parent)
+        {
+            var root = new GameObject("Muralla").transform;
+            root.SetParent(parent);
+            var cubeGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var cube = cubeGo.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(cubeGo);
+            Directory.CreateDirectory(Gen + "/Meshes");
+            int segIndex = 0;
+
+            void Segment(bool alongZ, float line, float a, float b)
+            {
+                var parts = new List<CombineInstance>();
+                var rot = Quaternion.Euler(0f, alongZ ? 90f : 0f, 0f);
+                void Block(float t0, float t1, int row)
+                {
+                    float jitter = ((float)rnd.NextDouble() - 0.5f) * 0.05f;
+                    var mid = OnLine(alongZ, line, (t0 + t1) * 0.5f);
+                    mid.y = WallBase(c, alongZ, line, t0, t1) + BlockH * 0.5f + row * BlockH;
+                    var size = new Vector3(t1 - t0 - 0.02f, BlockH + jitter, BlockT + jitter);
+                    parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(mid, rot, size) });
+                }
+                for (int r = 0; r < WallRows; r++)
+                    foreach (var (t0, t1) in RowBlocks(a, b, r % 2 == 1))
+                        Block(t0, t1, r);
+                int k = 0;
+                foreach (var (t0, t1) in RowBlocks(a, b, false))
+                    if (k++ % 2 == 0) Block(t0, t1, WallRows);
+
+                var mesh = new Mesh { name = $"Muralla_{segIndex}", indexFormat = IndexFormat.UInt32 };
+                mesh.CombineMeshes(parts.ToArray(), true, true);
+                mesh.RecalculateBounds();
+                string path = $"{Gen}/Meshes/Muralla_{segIndex}.asset";
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(mesh, path);
+                segIndex++;
+
+                var go = new GameObject(mesh.name) { layer = Layers.Structure };
+                go.transform.SetParent(root);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = c.stone;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            }
+
+            float lo = WallEnd, hi = MapSize - WallEnd, half = BlockT * 0.5f;
+            // x = Half (de sur a norte): puertas Pradera|Cantera (z = Quarter) y Granja|Bosque (z = Half + Quarter)
+            Segment(true, Half, lo, Quarter - GateHalf - 0.6f);
+            Segment(true, Half, Quarter + GateHalf + 0.6f, Half + Quarter - GateHalf - 0.6f);
+            Segment(true, Half, Half + Quarter + GateHalf + 0.6f, hi);
+            // z = Half (de oeste a este): Pradera|Granja sin puerta; puerta Cantera|Bosque (x = Half + Quarter)
+            Segment(false, Half, lo, Half - half);
+            Segment(false, Half, Half + half, Half + Quarter - GateHalf - 0.6f);
+            Segment(false, Half, Half + Quarter + GateHalf + 0.6f, hi);
         }
 
         static void BuildBorders(Transform parent)
@@ -558,6 +806,26 @@ namespace BocaDelValle.EditorTools
             Box(new Vector3(MapSize / 2, 30, MapSize - m), new Vector3(MapSize, 80, 1));
             Box(new Vector3(m, 30, MapSize / 2), new Vector3(1, 80, MapSize));
             Box(new Vector3(MapSize - m, 30, MapSize / 2), new Vector3(1, 80, MapSize));
+
+            // Muralla entre zonas: muro invisible encima (para que nada la salte), salvo en las puertas.
+            // Capa Ignore Raycast: choca con el jugador y los objetos, pero no tapa la cámara ni la mira.
+            const float gap = GateHalf; // el hueco es justo la puerta
+            void Ridge(bool alongZ, float line, params float[] passes)
+            {
+                var cuts = new List<float> { m };
+                foreach (var pp in passes) { cuts.Add(pp - gap); cuts.Add(pp + gap); }
+                cuts.Add(MapSize - m);
+                for (int i = 0; i + 1 < cuts.Count; i += 2)
+                {
+                    float a = cuts[i], b = cuts[i + 1], mid = (a + b) / 2f, len = b - a;
+                    var center = alongZ ? new Vector3(line, 30, mid) : new Vector3(mid, 30, line);
+                    var size = alongZ ? new Vector3(1, 80, len) : new Vector3(len, 80, 1);
+                    Box(center, size);
+                    root.GetChild(root.childCount - 1).gameObject.layer = Layers.IgnoreRaycast;
+                }
+            }
+            Ridge(true, Half, Quarter, Half + Quarter);  // x = Half: Pradera|Cantera y Granja|Bosque
+            Ridge(false, Half, Half + Quarter);         // z = Half: Cantera|Bosque (Pradera|Granja sin paso)
         }
 
         static PlayerController BuildPlayer(Ctx c, out ThirdPersonCamera cam, out Light lantern)

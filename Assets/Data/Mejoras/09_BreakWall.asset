@@ -16,5 +16,5 @@ MonoBehaviour:
   title: Romper muro
   description: Derrumba el siguiente muro de piedra y abre una zona nueva.
   currency: 1
-  costs: 3c000000dc00000058020000i
+  costs: 1e000000a000000058020000i
   requires: 

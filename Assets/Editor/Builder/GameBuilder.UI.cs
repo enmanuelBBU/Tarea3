@@ -377,10 +377,11 @@ namespace BocaDelValle.EditorTools
             var pOverlay = Overlay("Pausa", safe, 0.6f);
             ui.pausePanel = pOverlay.gameObject;
             CenterTxt(pOverlay, "Titulo", "Pausa", 90, Cream, new Vector2(0, 250), new Vector2(800, 120), true);
-            ui.pauseResume = Btn(pOverlay, "BtnContinuar", "Continuar", new Vector2(0, 110), new Vector2(480, 96), 40);
-            ui.pauseSettingsButton = Btn(pOverlay, "BtnAjustes", "Ajustes", new Vector2(0, -5), new Vector2(480, 96), 40);
-            ui.pauseRestart = Btn(pOverlay, "BtnReiniciar", "Reiniciar", new Vector2(0, -120), new Vector2(480, 96), 40);
-            ui.pauseMenu = Btn(pOverlay, "BtnMenu", "Menú principal", new Vector2(0, -235), new Vector2(480, 96), 40);
+            ui.pauseResume = Btn(pOverlay, "BtnContinuar", "Continuar", new Vector2(0, 140), new Vector2(480, 92), 40);
+            ui.pauseHome = Btn(pOverlay, "BtnVolverCasa", "Volver a casa", new Vector2(0, 35), new Vector2(480, 92), 40);
+            ui.pauseSettingsButton = Btn(pOverlay, "BtnAjustes", "Ajustes", new Vector2(0, -70), new Vector2(480, 92), 40);
+            ui.pauseRestart = Btn(pOverlay, "BtnReiniciar", "Reiniciar", new Vector2(0, -175), new Vector2(480, 92), 40);
+            ui.pauseMenu = Btn(pOverlay, "BtnMenu", "Menú principal", new Vector2(0, -280), new Vector2(480, 92), 40);
 
             // ---------------- Ajustes (desde el menú principal o la pausa)
             var sOverlay = Overlay("Ajustes", safe, 0.7f);

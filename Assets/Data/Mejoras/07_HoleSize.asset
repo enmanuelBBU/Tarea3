@@ -16,5 +16,5 @@ MonoBehaviour:
   title: "Agujero m\xE1s grande"
   description: "El agujero crece y puede tragar objetos m\xE1s grandes (hasta \xE1rboles)."
   currency: 1
-  costs: 190000005a000000fa00000058020000b004000098080000i
+  costs: 0a0000002d000000a0000000c20100004c04000098080000i
   requires: 

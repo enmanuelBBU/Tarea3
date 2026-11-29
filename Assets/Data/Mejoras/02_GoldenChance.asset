@@ -16,5 +16,5 @@ MonoBehaviour:
   title: Fruta dorada
   description: +3% de probabilidad de fruta dorada (vale x5).
   currency: 0
-  costs: 1e0000003c0000006e000000c800000072010000a8020000b004000034080000i
+  costs: 0a00000019000000370000007800000004010000300200004c04000034080000i
   requires: 

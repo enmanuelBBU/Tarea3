@@ -55,13 +55,18 @@ namespace BocaDelValle
 
         void OnPhase(GamePhase p) { }
 
+        float doomSilence = 1f;
+
         void Update()
         {
-            bool night = GameManager.I != null && (GameManager.I.Phase == GamePhase.Night ||
-                         (GameManager.I.Phase == GamePhase.Summary && GameManager.I.DayElapsed >= GameManager.I.DayDuration));
+            var gm = GameManager.I;
+            bool night = gm != null && (gm.Phase == GamePhase.Night ||
+                         (gm.Phase == GamePhase.Summary && gm.DayElapsed >= gm.DayDuration));
             fade = Mathf.MoveTowards(fade, night ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
+            bool silent = gm != null && (gm.NightDoomActive || gm.Phase == GamePhase.GameOver);
+            doomSilence = Mathf.MoveTowards(doomSilence, silent ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
             // Volumen y encendido de la música según los Ajustes
-            float m = musicVolume * GameSettings.MusicMultiplier;
+            float m = musicVolume * GameSettings.MusicMultiplier * doomSilence;
             musicA.volume = m * fade;
             musicB.volume = m * (1f - fade) * 0.9f;
         }

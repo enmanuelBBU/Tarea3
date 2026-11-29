@@ -16,5 +16,5 @@ MonoBehaviour:
   title: "D\xEDas m\xE1s largos"
   description: "El d\xEDa dura m\xE1s: empieza en 1:00 y sube hasta 3:30 en Normal (2:30 en la Demo), en 6 niveles."
   currency: 0
-  costs: 140000002d0000005a000000aa0000004001000058020000i
+  costs: 050000000f000000280000006e0000000401000058020000i
   requires: 

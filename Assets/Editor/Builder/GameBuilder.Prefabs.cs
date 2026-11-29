@@ -160,10 +160,11 @@ namespace BocaDelValle.EditorTools
             return prefab;
         }
 
-        static void MakeEdible(Ctx c, string name, string fbx, string display, EdibleKind kind, int size, int value, float mass, bool kinematic)
+        static void MakeEdible(Ctx c, string name, string fbx, string display, EdibleKind kind, int size, int value, float mass, bool kinematic, float modelScale = 1f)
         {
             var root = new GameObject(name);
-            AddModel(c, root.transform, fbx, true, true);
+            var model = AddModel(c, root.transform, fbx, true, true);
+            if (!Mathf.Approximately(modelScale, 1f)) model.transform.localScale *= modelScale;
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = mass;
             rb.angularDamping = 0.3f;
@@ -200,22 +201,22 @@ namespace BocaDelValle.EditorTools
             // Fruta (monedas)
             MakeEdible(c, "Fruit_Berry", "SM_Berry", "Baya", EdibleKind.Fruit, 1, 1, 0.3f, false);
             MakeEdible(c, "Fruit_Apple", "SM_Apple", "Manzana", EdibleKind.Fruit, 1, 3, 0.4f, false);
-            MakeEdible(c, "Fruit_Pumpkin", "SM_Pumpkin", "Calabaza", EdibleKind.Fruit, 2, 8, 3f, false);
-            // Objetos (puntos ~ tamaño²)
+            MakeEdible(c, "Fruit_Pumpkin", "SM_Pumpkin", "Calabaza", EdibleKind.Fruit, 2, 8, 3f, false, 1.85f);
+            // Objetos (puntos ~ tamaño²); los de tamaño 2..5 se escalan para que claramente no quepan en niveles anteriores
             MakeEdible(c, "Obj_RockSmall", "SM_RockSmall", "Piedra", EdibleKind.Object, 1, 1, 2f, false);
             MakeEdible(c, "Obj_Mushroom", "SM_Mushroom", "Hongo", EdibleKind.Object, 1, 1, 0.3f, false);
-            MakeEdible(c, "Obj_Chair", "SM_Chair", "Silla", EdibleKind.Object, 2, 4, 4f, false);
-            MakeEdible(c, "Obj_Fence", "SM_Fence", "Cerca", EdibleKind.Object, 2, 4, 6f, true);
-            MakeEdible(c, "Obj_Crate", "SM_Crate", "Caja", EdibleKind.Object, 2, 4, 6f, false);
-            MakeEdible(c, "Obj_Barrel", "SM_Barrel", "Barril", EdibleKind.Object, 2, 4, 8f, false);
-            MakeEdible(c, "Obj_Stump", "SM_Stump", "Tocón", EdibleKind.Object, 3, 9, 25f, true);
-            MakeEdible(c, "Obj_Log", "SM_Log", "Tronco", EdibleKind.Object, 3, 9, 30f, false);
-            MakeEdible(c, "Obj_Table", "SM_Table", "Mesa", EdibleKind.Object, 3, 9, 15f, false);
-            MakeEdible(c, "Obj_Crystal", "SM_Crystal", "Cristal", EdibleKind.Object, 3, 12, 20f, true);
-            MakeEdible(c, "Obj_RockBig", "SM_RockBig", "Roca grande", EdibleKind.Object, 4, 16, 80f, true);
-            MakeEdible(c, "Obj_Cart", "SM_Cart", "Carreta", EdibleKind.Object, 4, 16, 50f, false);
-            MakeEdible(c, "Obj_TreeRound", "SM_TreeRound", "Árbol", EdibleKind.Object, 5, 25, 150f, true);
-            MakeEdible(c, "Obj_TreePine", "SM_TreePine", "Pino", EdibleKind.Object, 5, 25, 150f, true);
+            MakeEdible(c, "Obj_Chair", "SM_Chair", "Silla", EdibleKind.Object, 2, 4, 4f, false, 1.85f);
+            MakeEdible(c, "Obj_Fence", "SM_Fence", "Cerca", EdibleKind.Object, 2, 4, 6f, true, 1.35f);
+            MakeEdible(c, "Obj_Crate", "SM_Crate", "Caja", EdibleKind.Object, 2, 4, 6f, false, 1.90f);
+            MakeEdible(c, "Obj_Barrel", "SM_Barrel", "Barril", EdibleKind.Object, 2, 4, 8f, false, 2.00f);
+            MakeEdible(c, "Obj_Stump", "SM_Stump", "Tocón", EdibleKind.Object, 3, 9, 25f, true, 1.85f);
+            MakeEdible(c, "Obj_Log", "SM_Log", "Tronco", EdibleKind.Object, 3, 9, 30f, false, 1.45f);
+            MakeEdible(c, "Obj_Table", "SM_Table", "Mesa", EdibleKind.Object, 3, 9, 15f, false, 1.60f);
+            MakeEdible(c, "Obj_Crystal", "SM_Crystal", "Cristal", EdibleKind.Object, 3, 12, 20f, true, 2.20f);
+            MakeEdible(c, "Obj_RockBig", "SM_RockBig", "Roca grande", EdibleKind.Object, 4, 16, 80f, true, 1.45f);
+            MakeEdible(c, "Obj_Cart", "SM_Cart", "Carreta", EdibleKind.Object, 4, 16, 50f, false, 1.45f);
+            MakeEdible(c, "Obj_TreeRound", "SM_TreeRound", "Árbol", EdibleKind.Object, 5, 25, 150f, true, 1.55f);
+            MakeEdible(c, "Obj_TreePine", "SM_TreePine", "Pino", EdibleKind.Object, 5, 25, 150f, true, 1.65f);
 
             // Estáticos
             MakeStatic(c, "Static_House", "SM_House", Layers.Structure);

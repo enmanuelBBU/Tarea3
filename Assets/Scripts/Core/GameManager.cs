@@ -46,6 +46,21 @@ namespace BocaDelValle
         public event Action<string> Message;
         public event Action<string, Color> Toast;
         public event Action<UpgradeId, int> UpgradeBought;
+        /// <summary>Se dispara cuando cae la noche y ni con las monedas del piso alcanza la cuota (texto, duración en s).</summary>
+        public event Action<string, float> NightDoomStarted;
+        /// <summary>Se dispara al comenzar una partida para mostrar las instrucciones antes de que corra el tiempo.</summary>
+        public event Action IntroOpened;
+
+        public bool IntroOpen { get; private set; }
+        public bool NightDoomActive { get; private set; }
+        /// <summary>Multiplicador de la luz de la linterna (1 normal -> 0 apagada durante la derrota nocturna).</summary>
+        public float LanternDimMultiplier { get; private set; } = 1f;
+        /// <summary>Oscurecimiento total de la escena y la pantalla (0 normal -> 1 todo negro).</summary>
+        public float Blackout01 { get; private set; } = 0f;
+
+        float nightStartedAt;
+        float nextDoomCheck;
+        Coroutine doomRoutine;
 
         // ------------------------------------------------------------------ ciclo de vida
 
@@ -85,8 +100,27 @@ namespace BocaDelValle
             }
         }
 
+        ZoneMap zones;
+
         void Update()
         {
+            if (IntroOpen) return;
+            // DEBUG temporal para pruebas (descomentar para activar): N = +500 monedas, M = +500 puntos
+            if (IsPlaying)
+            {
+                // var kb = UnityEngine.InputSystem.Keyboard.current;
+                // if (kb != null)
+                // {
+                //     if (kb.nKey.wasPressedThisFrame) { AddCoins(500); ShowToast("+500 monedas (debug)", new Color(1f, 0.85f, 0.3f)); }
+                //     if (kb.mKey.wasPressedThisFrame) AddPoints(500, "debug");
+                // }
+                CheckPlayerTrapped();
+            }
+            if (Phase == GamePhase.Night && !NightDoomActive && Time.time >= nextDoomCheck)
+            {
+                nextDoomCheck = Time.time + 0.25f;
+                CheckNightDoom();
+            }
             if (Phase != GamePhase.Day) return;
             DayElapsed += Time.deltaTime;
             if (DayElapsed >= DayDuration)
@@ -95,8 +129,37 @@ namespace BocaDelValle
 
         // ------------------------------------------------------------------ flujo de la partida
 
+        /// <summary>Lleva al jugador de vuelta a la casa (botón de la pausa, o automático si quedó atrapado).</summary>
+        public void RescuePlayer()
+        {
+            if (!IsPlaying || player == null || wakePoint == null) return;
+            player.TeleportTo(wakePoint);
+            Say("De vuelta en casa");
+        }
+
+        /// <summary>Red de seguridad: si el jugador cae fuera del mapa o aparece dentro de una zona cerrada, vuelve a casa.</summary>
+        void CheckPlayerTrapped()
+        {
+            if (player == null || wakePoint == null) return;
+            if (zones == null) zones = FindAnyObjectByType<ZoneMap>();
+            Vector3 p = player.transform.position;
+            bool fell = p.y < -10f;
+            bool locked = false;
+            if (zones != null)
+            {
+                float h = zones.mapSize * 0.5f;
+                bool clearOfLine = Mathf.Abs(p.x - h) > 2f && Mathf.Abs(p.z - h) > 2f; // no justo frente a un muro
+                locked = clearOfLine && !zones.IsUnlocked(zones.ZoneAt(p));
+            }
+            if (fell || locked) RescuePlayer();
+        }
+
         public void StartGame(ModeConfig mode)
         {
+            if (doomRoutine != null) { StopCoroutine(doomRoutine); doomRoutine = null; }
+            NightDoomActive = false;
+            LanternDimMultiplier = 1f;
+            Blackout01 = 0f;
             Mode = mode;
             Day = 1;
             Coins = mode.startCoins;
@@ -105,6 +168,23 @@ namespace BocaDelValle
             RelocationsAvailable = 0;
             if (player != null && wakePoint != null) player.TeleportTo(wakePoint);
             StartDay();
+            // Pausa el tiempo al iniciar hasta que el jugador cierre las instrucciones iniciales
+            IntroOpen = true;
+            UIBlocking = true;
+            Time.timeScale = 0f;
+            IntroOpened?.Invoke();
+        }
+
+        /// <summary>Cierra las instrucciones iniciales y deja correr el tiempo del Día 1.</summary>
+        public void CloseIntro()
+        {
+            if (!IntroOpen) return;
+            IntroOpen = false;
+            UIBlocking = false;
+            Time.timeScale = 1f;
+            AudioManager.Play(Sfx.Click);
+            Say($"Día {Day}: el agujero pide {CurrentQuota} monedas antes de dormir");
+            Changed?.Invoke();
         }
 
         void StartDay()
@@ -120,15 +200,94 @@ namespace BocaDelValle
         void StartNight()
         {
             DayElapsed = DayDuration;
+            nightStartedAt = Time.time;
+            nextDoomCheck = Time.time + 0.6f;
             SetPhase(GamePhase.Night);
-            Say("Cae la noche. El agujero duerme: recoge tus monedas y vuelve a la cama");
+            bool hopeless = !CanPayQuota && (Hole.Instance == null || !Hole.Instance.HasFallingFruit) && Coins + AvailableGroundCoins() < CurrentQuota;
+            if (!hopeless)
+                Say("Cae la noche. El agujero duerme: recoge tus monedas y vuelve a la cama");
             AudioManager.Play(Sfx.Night);
         }
 
-        /// <summary>La cama termina el día (o la noche) y pasa al resumen donde se cobra la cuota.</summary>
+        /// <summary>Valor total de monedas que siguen en el piso (o por salir del agujero).</summary>
+        public int AvailableGroundCoins()
+        {
+            int sum = Hole.Instance != null ? Hole.Instance.PendingCoinValue : 0;
+            foreach (var c in FindObjectsByType<Coin>())
+                if (c != null && c.gameObject.activeInHierarchy) sum += c.value;
+            return sum;
+        }
+
+        void CheckNightDoom()
+        {
+            if (Phase != GamePhase.Night || NightDoomActive || CanPayQuota) return;
+            if (Hole.Instance != null && Hole.Instance.HasFallingFruit) return;
+            if (Coins + AvailableGroundCoins() >= CurrentQuota) return;
+            TriggerNightDoom();
+        }
+
+        public void TriggerNightDoom()
+        {
+            if (NightDoomActive || Phase == GamePhase.GameOver) return;
+            doomRoutine = StartCoroutine(NightDoomSequence());
+        }
+
+        System.Collections.IEnumerator NightDoomSequence()
+        {
+            NightDoomActive = true;
+            Say("");
+            const float textDuration = 5f;
+            const float dimStart = 1.5f;
+            const float dimEnd = 8f; // 3 s extra tras irse las letras mientras muere la linterna y todo queda negro
+            const float pitchBlackWait = 3f;
+
+            NightDoomStarted?.Invoke("No cumpliste la cuota,\nahora te enfrentarás a las consecuencias", textDuration);
+
+            float t = 0f;
+            while (t < dimEnd)
+            {
+                t += Time.deltaTime;
+                if (t > dimStart)
+                {
+                    float u = Mathf.Clamp01((t - dimStart) / (dimEnd - dimStart));
+                    float baseDim = Mathf.Pow(1f - u, 1.25f);
+                    // Parpadeos inquietantes mientras la linterna se queda sin luz
+                    float flicker = 1f;
+                    if (u > 0.30f && u < 0.38f) flicker = Mathf.Lerp(1f, 0.3f, Mathf.Sin((u - 0.30f) / 0.08f * Mathf.PI));
+                    else if (u > 0.58f && u < 0.67f) flicker = Mathf.Lerp(1f, 0.12f, Mathf.Sin((u - 0.58f) / 0.09f * Mathf.PI));
+                    else if (u > 0.78f && u < 0.88f) flicker = Mathf.Lerp(1f, 0.04f, Mathf.Sin((u - 0.78f) / 0.10f * Mathf.PI));
+                    LanternDimMultiplier = u >= 0.96f ? 0f : Mathf.Clamp01(baseDim * flicker);
+
+                    // Después de que se van las letras (t > 5 s), todo se funde gradualmente en negro total
+                    float b = Mathf.InverseLerp(0.55f, 1f, u);
+                    Blackout01 = Mathf.SmoothStep(0f, 1f, b);
+                }
+                yield return null;
+            }
+
+            LanternDimMultiplier = 0f;
+            Blackout01 = 1f;
+            UIBlocking = true;
+
+            yield return new WaitForSeconds(pitchBlackWait);
+
+            NightDoomActive = false;
+            doomRoutine = null;
+            SetPhase(GamePhase.GameOver);
+        }
+
+        /// <summary>La cama termina el día (o la noche) y pasa al resumen donde se cobra la cuota (solo si se cumplió).</summary>
         public void Sleep()
         {
             if (Phase != GamePhase.Day && Phase != GamePhase.Night) return;
+            if (NightDoomActive) return;
+            if (!CanPayQuota)
+            {
+                int faltan = CurrentQuota - Coins;
+                Say($"No puedes dormir sin cumplir la cuota (te faltan {faltan} moneda{(faltan == 1 ? "" : "s")})");
+                AudioManager.Play(Sfx.Error);
+                return;
+            }
             AudioManager.Play(Sfx.Sleep);
             SetPhase(GamePhase.Summary);
         }
@@ -156,7 +315,6 @@ namespace BocaDelValle
             if (Coins < quota)
             {
                 SetPhase(GamePhase.GameOver);
-                AudioManager.Play(Sfx.Defeat);
                 return;
             }
             Coins -= quota;
@@ -327,8 +485,8 @@ namespace BocaDelValle
         public float GoldenChance => 0.03f * Level(UpgradeId.GoldenChance);
         public bool HasVacuum => Level(UpgradeId.Vacuum) > 0;
         public int VacuumCapacity => VacuumCapacities[Mathf.Min(VacuumCapacities.Length - 1, Level(UpgradeId.VacuumCapacity))];
-        /// <summary>Tamaño máximo que aspira (los objetos llegan a tamaño 5); los niveles siguientes dan alcance y fuerza.</summary>
-        public int VacuumPower => Mathf.Min(5, 2 + Level(UpgradeId.VacuumPower));
+        /// <summary>Tamaño máximo que aspira (misma escala 1..5 que el agujero); los niveles siguientes dan alcance y fuerza.</summary>
+        public int VacuumPower => Mathf.Min(5, 1 + Level(UpgradeId.VacuumPower));
         public float VacuumRange => 7f + 0.8f * Level(UpgradeId.VacuumPower);
         public float VacuumPull => 1f + 0.12f * Level(UpgradeId.VacuumPower);
         public int HoleLevel => 1 + Level(UpgradeId.HoleSize);

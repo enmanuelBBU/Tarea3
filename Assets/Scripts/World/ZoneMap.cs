@@ -16,6 +16,10 @@ namespace BocaDelValle
         public BreakableWall[] walls = new BreakableWall[3];
         [Tooltip("Rectángulos (x, z, ancho, largo) donde el agujero no puede entrar, por ejemplo la casa.")]
         public Rect[] noHoleAreas = new Rect[0];
+        [Tooltip("Centro (x, z) de cada puerta de la muralla, sobre las líneas x = mitad o z = mitad")]
+        public Vector2[] gates = new Vector2[0];
+        public float gateHalfWidth = 4.5f;
+        public float wallHalfThickness = 0.5f;
 
         void Start()
         {
@@ -47,6 +51,40 @@ namespace BocaDelValle
                 if (r.Contains(new Vector2(p.x, p.z))) return true;
             return false;
         }
+
+        bool InGate(bool lineX, float t, bool requireBroken = true)
+        {
+            float h = mapSize * 0.5f;
+            for (int i = 0; i < gates.Length; i++)
+            {
+                if (requireBroken && i < walls.Length && walls[i] != null && !walls[i].Broken) continue;
+                var g = gates[i];
+                bool onThisLine = lineX ? Mathf.Abs(g.x - h) < 0.5f : Mathf.Abs(g.y - h) < 0.5f;
+                if (onThisLine && Mathf.Abs(t - (lineX ? g.y : g.x)) < gateHalfWidth) return true;
+            }
+            return false;
+        }
+
+        /// <summary>True si p está alineado frente a una puerta (abierta o cerrada).</summary>
+        public bool InAnyGate(Vector3 p)
+        {
+            float h = mapSize * 0.5f;
+            return Mathf.Abs(p.x - h) <= Mathf.Abs(p.z - h)
+                ? InGate(true, p.z, false)
+                : InGate(false, p.x, false);
+        }
+
+        /// <summary>Distancia horizontal desde p a la muralla entre zonas (las puertas cuentan como hueco si countGates).</summary>
+        public float WallClearance(Vector3 p, bool countGates = true)
+        {
+            float h = mapSize * 0.5f, d = float.MaxValue;
+            if (!(countGates && InGate(true, p.z))) d = Mathf.Min(d, Mathf.Abs(p.x - h));
+            if (!(countGates && InGate(false, p.x))) d = Mathf.Min(d, Mathf.Abs(p.z - h));
+            return d - wallHalfThickness;
+        }
+
+        /// <summary>True si un disco de radio r en p se mete en la muralla (fuera de las puertas).</summary>
+        public bool HitsWall(Vector3 p, float r) => WallClearance(p) < r;
 
         public bool InsidePlayableArea(Vector3 p, float margin)
         {

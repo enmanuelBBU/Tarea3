@@ -68,23 +68,26 @@ namespace BocaDelValle
             night01 = Mathf.MoveTowards(night01, targetNight, Time.deltaTime / 3f);
             float n = Mathf.SmoothStep(0f, 1f, night01);
 
+            float vis = gm != null ? 1f - gm.Blackout01 : 1f;
+            float lanternMul = gm != null ? gm.LanternDimMultiplier : 1f;
+
             // Sol: sale por el este, cruza el cielo y se pone (elevación 12° -> 168°)
             float elev = Mathf.Lerp(12f, 168f, t);
             Quaternion sunRot = Quaternion.Euler(elev, -35f, 0f);
             Quaternion moonRot = Quaternion.Euler(55f, 150f, 0f);
             sun.transform.rotation = Quaternion.Slerp(sunRot, moonRot, n);
             float dayIntensity = Mathf.Lerp(0.55f, 1.25f, Mathf.Sin(Mathf.PI * t));
-            sun.intensity = Mathf.Lerp(dayIntensity, moonIntensity, n);
+            sun.intensity = Mathf.Lerp(dayIntensity, moonIntensity, n) * vis;
             sun.color = Color.Lerp(sunColor.Evaluate(t), moonColor, n);
             sun.shadowStrength = Mathf.Lerp(0.85f, 0.2f, n);
 
             // Atardecer: el cielo y el ambiente se apagan un poco antes de la noche
             float dusk = Mathf.InverseLerp(0.75f, 1f, t);
             float dayLight = Mathf.Lerp(1f, 0.55f, dusk);
-            RenderSettings.ambientSkyColor = Color.Lerp(ambientSky * dayLight, ambientNight, n);
-            RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator * dayLight, ambientNight * 0.8f, n);
-            RenderSettings.ambientGroundColor = Color.Lerp(ambientGround * dayLight, ambientNight * 0.5f, n);
-            RenderSettings.fogColor = Color.Lerp(Color.Lerp(fogDay, new Color(0.9f, 0.6f, 0.45f), dusk * 0.6f), fogNight, n);
+            RenderSettings.ambientSkyColor = Color.Lerp(ambientSky * dayLight, ambientNight, n) * vis;
+            RenderSettings.ambientEquatorColor = Color.Lerp(ambientEquator * dayLight, ambientNight * 0.8f, n) * vis;
+            RenderSettings.ambientGroundColor = Color.Lerp(ambientGround * dayLight, ambientNight * 0.5f, n) * vis;
+            RenderSettings.fogColor = Color.Lerp(Color.Lerp(fogDay, new Color(0.9f, 0.6f, 0.45f), dusk * 0.6f), fogNight, n) * vis;
             RenderSettings.fogDensity = Mathf.Lerp(fogDensityDay, fogDensityNight, n);
 
             // Skybox: se oscurece al atardecer y se cambia por el nocturno
@@ -94,15 +97,15 @@ namespace BocaDelValle
                 usingNightSky = wantNight;
                 RenderSettings.skybox = wantNight ? nightSkybox : daySkybox;
             }
-            if (daySkybox != null) daySkybox.SetFloat("_Exposure", Mathf.Lerp(1f, 0.45f, dusk) * Mathf.Lerp(1f, 0.2f, n));
-            if (nightSkybox != null) nightSkybox.SetFloat("_Exposure", Mathf.Lerp(0.2f, 0.9f, n));
+            if (daySkybox != null) daySkybox.SetFloat("_Exposure", Mathf.Lerp(1f, 0.45f, dusk) * Mathf.Lerp(1f, 0.2f, n) * vis);
+            if (nightSkybox != null) nightSkybox.SetFloat("_Exposure", Mathf.Lerp(0.2f, 0.9f, n) * vis);
 
             if (lantern != null)
             {
-                lantern.enabled = n > 0.02f;
-                lantern.intensity = lanternIntensity * n;
+                lantern.enabled = n > 0.02f && lanternMul > 0.005f;
+                lantern.intensity = lanternIntensity * n * lanternMul;
             }
-            if (houseLight != null) houseLight.intensity = Mathf.Lerp(0.6f, houseLightIntensity, n);
+            if (houseLight != null) houseLight.intensity = Mathf.Lerp(0.6f, houseLightIntensity, n) * vis;
         }
 
         void OnDisable()
