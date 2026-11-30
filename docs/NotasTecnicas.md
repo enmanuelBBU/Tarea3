@@ -32,7 +32,7 @@ Derrota: al dormir, si las monedas no alcanzan la cuota del día.
 ## Controles
 | Acción | Gamepad | Teclado/mouse | Táctil |
 |---|---|---|---|
-| Mover | Stick izquierdo | WASD / flechas | Joystick virtual |
+| Mover | Stick izquierdo | WASD / flechas | Joystick flotante: tocar y arrastrar en la parte izquierda (aparece bajo el dedo y lo sigue; `FloatingJoystick.cs`) |
 | Cámara / apuntar con la mira | Stick derecho | Mouse | Arrastrar en la mitad derecha |
 | Saltar | A | Espacio | Botón *Saltar* |
 | Agarrar / soltar / usar (cama, mesa) | X | E | Botón *Agarrar* |

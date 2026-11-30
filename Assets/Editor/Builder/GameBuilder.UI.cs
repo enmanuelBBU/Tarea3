@@ -182,12 +182,18 @@ namespace BocaDelValle.EditorTools
             var look = UIRect("ZonaCamara", touch, new Vector2(0.35f, 0f), Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Img(look, new Color(0, 0, 0, 0), null, true);
             look.gameObject.AddComponent<TouchLookArea>();
-            var stickBg = UIRect("Joystick", touch, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(230, 230), new Vector2(300, 300));
-            Img(stickBg, new Color(1, 1, 1, 0.18f), sprKnob, true).type = Image.Type.Simple;
+            // Joystick flotante: toda la parte izquierda (bajo el HUD superior) capta el dedo y el
+            // joystick aparece donde se toca; en reposo se queda abajo a la izquierda como guía.
+            var stickZone = UIRect("ZonaJoystick", touch, Vector2.zero, new Vector2(0.35f, 0.78f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Img(stickZone, new Color(0, 0, 0, 0), null, true);
+            var stickBg = UIRect("Joystick", stickZone, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(230, 230), new Vector2(300, 300));
+            Img(stickBg, new Color(1, 1, 1, 0.18f), sprKnob, false).type = Image.Type.Simple;
             var knob = UIRect("Palanca", stickBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(130, 130));
-            Img(knob, new Color(1, 1, 1, 0.55f), sprKnob, true).type = Image.Type.Simple;
-            var stick = knob.gameObject.AddComponent<OnScreenStick>();
+            Img(knob, new Color(1, 1, 1, 0.55f), sprKnob, false).type = Image.Type.Simple;
+            var stick = stickZone.gameObject.AddComponent<FloatingJoystick>();
             stick.controlPath = "<Gamepad>/leftStick";
+            stick.stickBase = stickBg;
+            stick.knob = knob;
             stick.movementRange = 110f;
             var touchStart = touch.childCount;
             TouchButton(touch, "BtnSaltar", "Saltar", "<Gamepad>/buttonSouth", new Vector2(-170, 190), 190, new Color(0.9f, 0.7f, 0.3f, 0.6f));

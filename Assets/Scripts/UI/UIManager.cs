@@ -854,7 +854,7 @@ namespace BocaDelValle
                     break;
                 case 2: // Teléfono (Táctil)
                     controlsBody.text =
-                        "<color=#ffd652><b>Joystick izquierdo</b></color>  —  Mover al personaje (o mover la casa en mudanza)\n" +
+                        "<color=#ffd652><b>Tocar y arrastrar en el lado izquierdo</b></color>  —  Joystick: mover al personaje (o la casa en mudanza)\n" +
                         "<color=#ffd652><b>Deslizar lado derecho</b></color>  —  Mover la cámara y apuntar\n" +
                         "<color=#ffd652><b>Botón Saltar</b></color>  —  Saltar\n" +
                         "<color=#ffd652><b>Botón Agarrar</b></color>  —  Agarrar / soltar objetos, usar la cama o la mesa de mejoras\n" +
